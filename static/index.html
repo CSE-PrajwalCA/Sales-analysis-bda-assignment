@@ -1,0 +1,776 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sales Analytics Dashboard (2014-2017)</title>
+  <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"/>
+  
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --primary: #6366f1;
+      --primary-dark: #4f46e5;
+      --secondary: #ec4899;
+      --accent: #06b6d4;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --bg: #ffffff;
+      --bg-secondary: #f8fafc;
+      --text: #1e293b;
+      --text-secondary: #64748b;
+      --border: #e2e8f0;
+      --shadow: 0 10px 30px rgba(0,0,0,0.1);
+      --shadow-sm: 0 2px 8px rgba(0,0,0,0.05);
+      --plotly-color: #6366f1;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f172a;
+      --bg-secondary: #1e293b;
+      --text: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --border: #334155;
+      --shadow: 0 10px 30px rgba(0,0,0,0.4);
+    }
+
+    [data-theme="ocean"] {
+      --primary: #0ea5e9;
+      --primary-dark: #0284c7;
+      --secondary: #06b6d4;
+      --accent: #14b8a6;
+      --plotly-color: #0ea5e9;
+    }
+
+    [data-theme="sunset"] {
+      --primary: #f97316;
+      --primary-dark: #ea580c;
+      --secondary: #ef4444;
+      --accent: #f59e0b;
+      --plotly-color: #f97316;
+    }
+
+    [data-theme="forest"] {
+      --primary: #059669;
+      --primary-dark: #047857;
+      --secondary: #10b981;
+      --accent: #34d399;
+      --plotly-color: #059669;
+    }
+
+    [data-theme="purple"] {
+      --primary: #a855f7;
+      --primary-dark: #9333ea;
+      --secondary: #ec4899;
+      --accent: #d946ef;
+      --plotly-color: #a855f7;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      transition: background 0.3s, color 0.3s;
+      line-height: 1.6;
+    }
+
+    .header {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+      color: white;
+      padding: 2rem;
+      box-shadow: var(--shadow);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .header-content {
+      max-width: 1600px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .header h1 {
+      font-size: 2.5rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .header-controls {
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+    }
+
+    .theme-selector {
+      display: flex;
+      gap: 0.5rem;
+      background: rgba(255,255,255,0.2);
+      padding: 0.5rem;
+      border-radius: 10px;
+      backdrop-filter: blur(10px);
+      flex-wrap: wrap;
+    }
+
+    .theme-btn {
+      background: transparent;
+      border: 2px solid rgba(255,255,255,0.3);
+      color: white;
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: all 0.3s;
+    }
+
+    .theme-btn:hover {
+      background: rgba(255,255,255,0.2);
+      border-color: rgba(255,255,255,0.5);
+    }
+
+    .theme-btn.active {
+      background: white;
+      color: var(--primary);
+    }
+
+    .topbar {
+      background: var(--bg-secondary);
+      padding: 1.5rem;
+      margin: 2rem;
+      margin-bottom: 1rem;
+      border-radius: 16px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.5rem;
+      align-items: flex-end;
+      border-left: 4px solid var(--primary);
+    }
+
+    .filter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .filter-group label {
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    select, input {
+      padding: 0.75rem 1rem;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.95rem;
+      transition: all 0.3s;
+      cursor: pointer;
+      font-weight: 500;
+    }
+
+    select:hover, input:hover {
+      border-color: var(--primary);
+    }
+
+    select:focus, input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+    }
+
+    button {
+      padding: 0.75rem 1.5rem;
+      border: none;
+      border-radius: 8px;
+      background: var(--primary);
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    button:hover {
+      background: var(--primary-dark);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 16px rgba(99, 102, 241, 0.3);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    #btnReset {
+      background: var(--text-secondary);
+    }
+
+    #btnReset:hover {
+      background: var(--text);
+    }
+
+    #btnToggleCum {
+      background: var(--accent);
+    }
+
+    #btnToggleCum:hover {
+      background: #00a3b8;
+    }
+
+    #btnExportPdf {
+      background: var(--success);
+    }
+
+    #btnExportPdf:hover {
+      background: #059669;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2rem;
+      padding: 0 2rem 2rem 2rem;
+      max-width: 1600px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: var(--bg-secondary);
+      padding: 1.5rem;
+      border-radius: 12px;
+      min-height: 380px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border);
+      transition: all 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 4px;
+      background: linear-gradient(90deg, var(--primary), var(--secondary));
+    }
+
+    .card:hover {
+      transform: translateY(-8px);
+      box-shadow: var(--shadow);
+      border-color: var(--primary);
+    }
+
+    h4 {
+      margin: 0 0 1.25rem 0;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    h4 i {
+      color: var(--primary);
+      font-size: 0.95rem;
+    }
+
+    .chart-container {
+      width: 100%;
+      height: 320px;
+      min-height: 320px;
+    }
+
+    #charts {
+      margin-bottom: 2rem;
+    }
+
+    #footer {
+      padding: 2rem;
+      text-align: center;
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      margin-top: 2rem;
+      border-top: 1px solid var(--border);
+      background: var(--bg-secondary);
+    }
+
+    .row-count-badge {
+      background: linear-gradient(135deg, var(--accent), var(--primary));
+      color: white;
+      padding: 0.5rem 1.25rem;
+      border-radius: 25px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    @media (max-width: 1200px) {
+      .grid { grid-template-columns: repeat(2, 1fr); }
+      .header h1 { font-size: 2rem; }
+    }
+
+    @media (max-width: 768px) {
+      .grid { grid-template-columns: 1fr; }
+      .header h1 { font-size: 1.5rem; }
+      .topbar { margin: 1rem; padding: 1rem; gap: 1rem; }
+      .header { padding: 1.5rem 0; }
+      button { padding: 0.6rem 1rem; font-size: 0.75rem; }
+      select, input { padding: 0.6rem 0.8rem; font-size: 0.85rem; }
+      .theme-selector { gap: 0.3rem; padding: 0.3rem; }
+      .theme-btn { padding: 0.3rem 0.6rem; font-size: 0.7rem; }
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: var(--bg-secondary);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--primary);
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--primary-dark);
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="header-content">
+      <h1><i class="fas fa-chart-line"></i> Sales Analytics Dashboard</h1>
+      <div class="header-controls">
+        <div class="theme-selector">
+          <button class="theme-btn active" data-theme="light">
+            <i class="fas fa-sun"></i> Light
+          </button>
+          <button class="theme-btn" data-theme="dark">
+            <i class="fas fa-moon"></i> Dark
+          </button>
+          <button class="theme-btn" data-theme="ocean">
+            <i class="fas fa-water"></i> Ocean
+          </button>
+          <button class="theme-btn" data-theme="sunset">
+            <i class="fas fa-fire"></i> Sunset
+          </button>
+          <button class="theme-btn" data-theme="forest">
+            <i class="fas fa-tree"></i> Forest
+          </button>
+          <button class="theme-btn" data-theme="purple">
+            <i class="fas fa-gem"></i> Purple
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="topbar controls">
+    <div class="filter-group">
+      <label><i class="fas fa-calendar"></i> Year</label>
+      <select id="selYear" multiple size="3"></select>
+    </div>
+
+    <div class="filter-group">
+      <label><i class="fas fa-calendar-days"></i> Month</label>
+      <select id="selMonth">
+        <option value="">All</option>
+        <option>Jan</option><option>Feb</option><option>Mar</option><option>Apr</option><option>May</option><option>Jun</option>
+        <option>Jul</option><option>Aug</option><option>Sep</option><option>Oct</option><option>Nov</option><option>Dec</option>
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label><i class="fas fa-map-marker-alt"></i> Region</label>
+      <select id="selRegion"></select>
+    </div>
+
+    <div class="filter-group">
+      <label><i class="fas fa-tag"></i> Category</label>
+      <select id="selCategory"></select>
+    </div>
+
+    <div class="filter-group">
+      <label><i class="fas fa-layer-group"></i> Channel</label>
+      <select id="selChannel"></select>
+    </div>
+
+    <div class="filter-group">
+      <label><i class="fas fa-list-ol"></i> Top N</label>
+      <select id="selTopN">
+        <option value="5">Top 5</option>
+        <option value="10" selected>Top 10</option>
+        <option value="20">Top 20</option>
+      </select>
+    </div>
+
+    <button id="btnApply"><i class="fas fa-filter"></i> Apply</button>
+    <button id="btnReset"><i class="fas fa-undo"></i> Reset</button>
+    <button id="btnToggleCum"><i class="fas fa-chart-area"></i> Cumulative</button>
+    <button id="btnExportPdf"><i class="fas fa-file-pdf"></i> PDF</button>
+    <div class="row-count-badge" style="margin-left: auto;">
+      <i class="fas fa-database"></i> <span id="rowCount">0</span> Rows
+    </div>
+  </div>
+
+  <div id="charts" class="grid">
+    <div class="card"><h4><i class="fas fa-chart-line"></i> Monthly Revenue</h4><div id="chart_timeseries" class="chart-container"></div></div>
+    <div class="card"><h4><i class="fas fa-boxes"></i> Units Sold</h4><div id="chart_units" class="chart-container"></div></div>
+    <div class="card"><h4><i class="fas fa-dollar-sign"></i> Avg Order Value</h4><div id="chart_aov" class="chart-container"></div></div>
+
+    <div class="card"><h4><i class="fas fa-pie-chart"></i> Revenue by Category</h4><div id="chart_cat" class="chart-container"></div></div>
+    <div class="card"><h4><i class="fas fa-globe"></i> Revenue by Region</h4><div id="chart_reg" class="chart-container"></div></div>
+    <div class="card"><h4><i class="fas fa-doughnut-chart"></i> Channel Mix</h4><div id="chart_channel" class="chart-container"></div></div>
+
+    <div class="card"><h4><i class="fas fa-star"></i> Top Products</h4><div id="chart_topprod" class="chart-container"></div></div>
+    <div class="card"><h4><i class="fas fa-chart-bar"></i> Revenue Bins</h4><div id="chart_hist" class="chart-container"></div></div>
+    <div class="card"><h4><i class="fas fa-scatter-plot"></i> Revenue vs Units</h4><div id="chart_scatter" class="chart-container"></div></div>
+
+    <div class="card" style="grid-column: span 3; min-height: 420px;"><h4><i class="fas fa-fire"></i> Seasonal Heatmap</h4><div id="chart_heatmap" style="width: 100%; height: 350px;"></div></div>
+  </div>
+
+  <div id="footer">
+    <i class="fas fa-info-circle"></i> Select filters and click Apply to update charts. All visualizations support hover tooltips and are fully interactive!
+  </div>
+
+<script>
+  // Color palette for different themes
+  const colorPalette = {
+    light: '#6366f1',
+    dark: '#6366f1',
+    ocean: '#0ea5e9',
+    sunset: '#f97316',
+    forest: '#059669',
+    purple: '#a855f7'
+  };
+
+  // Theme Management
+  const savedTheme = localStorage.getItem('theme') || 'light';
+  document.documentElement.setAttribute('data-theme', savedTheme);
+  
+  document.querySelectorAll('.theme-btn').forEach(btn => {
+    if (btn.dataset.theme === savedTheme) {
+      btn.classList.add('active');
+    }
+    btn.addEventListener('click', () => {
+      const theme = btn.dataset.theme;
+      document.documentElement.setAttribute('data-theme', theme);
+      localStorage.setItem('theme', theme);
+      document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      refreshDashboard();
+    });
+  });
+
+  const API_BASE = "/api";
+  let isCumulative = false;
+  let currentTheme = savedTheme;
+
+  function getPlotlyColor() {
+    return colorPalette[currentTheme] || '#6366f1';
+  }
+
+  async function fetchMeta(){
+    try {
+      const res = await fetch(API_BASE + "/meta");
+      return res.json();
+    } catch(e) {
+      console.error("Failed to fetch metadata:", e);
+      return {};
+    }
+  }
+
+  async function fetchData(params){
+    try {
+      const qs = new URLSearchParams(params);
+      const res = await fetch(API_BASE + "/aggregate?" + qs.toString());
+      return res.json();
+    } catch(e) {
+      console.error("Failed to fetch data:", e);
+      return {};
+    }
+  }
+
+  function populateSelect(el, items, includeAll=true){
+    el.innerHTML = "";
+    if(includeAll){
+      const opt = document.createElement("option");
+      opt.value = ""; opt.textContent = "All";
+      el.appendChild(opt);
+    }
+    items.forEach(it=>{
+      const o = document.createElement("option");
+      o.value = it; o.textContent = it;
+      el.appendChild(o);
+    });
+  }
+
+  function getSelectedValues(selectEl, multiple=false){
+    if(multiple){
+      return Array.from(selectEl.selectedOptions).map(o=>o.value).filter(v=>v!=="");
+    } else {
+      const v = selectEl.value; return v ? [v] : [];
+    }
+  }
+
+  function renderTimeseries(x,y,divId){
+    if(!x || !y || x.length === 0) {
+      Plotly.newPlot(divId, [], {}, {responsive: true});
+      return;
+    }
+    let ydata = y.map(val => Number(val));
+    if(isCumulative){
+      ydata = ydata.reduce((acc,cur,i)=>{ acc.push((acc[i-1]||0)+cur); return acc; }, []);
+    }
+    const trace = { 
+      x, y: ydata, type:"scatter", mode:"lines+markers", name:"Revenue",
+      line: { color: getPlotlyColor(), width: 3 }, 
+      marker: { size: 6, color: getPlotlyColor() },
+      hovertemplate: '%{x}<br>Revenue: $%{y:,.2f}<extra></extra>'
+    };
+    const layout = { 
+      margin:{t:10, b:40, l:50, r:20}, 
+      hovermode: 'x unified',
+      plot_bgcolor: 'rgba(0,0,0,0)',
+      paper_bgcolor: 'rgba(0,0,0,0)',
+      font: { family: "'Segoe UI', sans-serif", color: getComputedStyle(document.documentElement).getPropertyValue('--text') }
+    };
+    Plotly.newPlot(divId, [trace], layout, {responsive: true});
+  }
+
+  function renderBar(labels, values, divId, title=""){
+    if(!labels || !values || labels.length === 0) {
+      Plotly.newPlot(divId, [], {}, {responsive: true});
+      return;
+    }
+    const trace = { 
+      x: labels, y: values, type:"bar", 
+      marker: { color: getPlotlyColor() },
+      hovertemplate: '%{x}<br>Value: $%{y:,.2f}<extra></extra>'
+    };
+    const layout = { 
+      margin:{t:10, b:60, l:50, r:20}, 
+      hovermode: 'closest',
+      plot_bgcolor: 'rgba(0,0,0,0)',
+      paper_bgcolor: 'rgba(0,0,0,0)',
+      font: { family: "'Segoe UI', sans-serif", color: getComputedStyle(document.documentElement).getPropertyValue('--text') },
+      xaxis: { tickangle: -45 }
+    };
+    Plotly.newPlot(divId, [trace], layout, {responsive: true});
+  }
+
+  function renderPie(labels, values, divId){
+    if(!labels || !values || labels.length === 0) {
+      Plotly.newPlot(divId, [], {}, {responsive: true});
+      return;
+    }
+    const trace = { 
+      labels, values, type:"pie",
+      hovertemplate: '%{label}<br>Value: $%{value:,.2f}<extra></extra>'
+    };
+    const layout = { 
+      margin:{t:10, b:10, l:10, r:10}, 
+      hovermode: 'closest',
+      paper_bgcolor: 'rgba(0,0,0,0)',
+      font: { family: "'Segoe UI', sans-serif", color: getComputedStyle(document.documentElement).getPropertyValue('--text') }
+    };
+    Plotly.newPlot(divId, [trace], layout, {responsive: true});
+  }
+
+  function renderHist(bins, counts, divId){
+    if(!bins || !counts || bins.length < 2) {
+      Plotly.newPlot(divId, [], {}, {responsive: true});
+      return;
+    }
+    const centers = [];
+    for(let i=0;i<bins.length-1;i++) centers.push((bins[i]+bins[i+1])/2);
+    const trace = { 
+      x: centers, y: counts, type:"bar",
+      marker: { color: getPlotlyColor() },
+      hovertemplate: 'Range: $%{x:,.0f}<br>Count: %{y}<extra></extra>'
+    };
+    const layout = { 
+      margin:{t:10, b:40, l:50, r:20}, 
+      hovermode: 'closest',
+      plot_bgcolor: 'rgba(0,0,0,0)',
+      paper_bgcolor: 'rgba(0,0,0,0)',
+      font: { family: "'Segoe UI', sans-serif", color: getComputedStyle(document.documentElement).getPropertyValue('--text') },
+      xaxis: { title: 'Revenue' },
+      yaxis: { title: 'Count' }
+    };
+    Plotly.newPlot(divId, [trace], layout, {responsive: true});
+  }
+
+  function renderScatter(rev, units, products, divId){
+    if(!rev || !units || rev.length === 0) {
+      Plotly.newPlot(divId, [], {}, {responsive: true});
+      return;
+    }
+    const trace = { 
+      x: units, y: rev, mode:"markers", text: products, 
+      marker:{size:7, color: getPlotlyColor(), opacity: 0.6},
+      type:"scatter",
+      hovertemplate: 'Units: %{x}<br>Revenue: $%{y:,.2f}<br>%{text}<extra></extra>'
+    };
+    const layout = { 
+      margin:{t:10, b:50, l:50, r:20}, 
+      hovermode: 'closest',
+      plot_bgcolor: 'rgba(0,0,0,0)',
+      paper_bgcolor: 'rgba(0,0,0,0)',
+      font: { family: "'Segoe UI', sans-serif", color: getComputedStyle(document.documentElement).getPropertyValue('--text') },
+      xaxis:{title:"Units"},
+      yaxis:{title:"Revenue ($)"}
+    };
+    Plotly.newPlot(divId, [trace], layout, {responsive: true});
+  }
+
+  function renderHeatmap(months, years, matrix, divId){
+    if(!months || !years || !matrix || months.length === 0) {
+      Plotly.newPlot(divId, [], {}, {responsive: true});
+      return;
+    }
+    const trace = { 
+      z: matrix, x: years, y: months, type:"heatmap", 
+      colorscale:"Viridis",
+      hovertemplate: 'Year: %{x}<br>Month: %{y}<br>Revenue: $%{z:,.2f}<extra></extra>'
+    };
+    const layout = { 
+      margin:{t:10, b:40, l:60, r:80}, 
+      hovermode: 'closest',
+      paper_bgcolor: 'rgba(0,0,0,0)',
+      font: { family: "'Segoe UI', sans-serif", color: getComputedStyle(document.documentElement).getPropertyValue('--text') }
+    };
+    Plotly.newPlot(divId, [trace], layout, {responsive: true});
+  }
+
+  async function refreshDashboard(){
+    const years = getSelectedValues(document.getElementById("selYear"), true).join(",");
+    const regions = getSelectedValues(document.getElementById("selRegion")).join(",");
+    const categories = getSelectedValues(document.getElementById("selCategory")).join(",");
+    const channels = getSelectedValues(document.getElementById("selChannel")).join(",");
+    const month = document.getElementById("selMonth").value;
+    const top_n = document.getElementById("selTopN").value;
+
+    const params = { years, regions, categories, channels, top_n };
+    if(month){
+      const mmap = {"Jan":"01","Feb":"02","Mar":"03","Apr":"04","May":"05","Jun":"06","Jul":"07","Aug":"08","Sep":"09","Oct":"10","Nov":"11","Dec":"12"};
+      const mm = mmap[month];
+      params["start_date"] = `2014-${mm}-01`;
+      params["end_date"] = `2017-${mm}-31`;
+    }
+
+    const payload = await fetchData(params);
+    if(!payload || Object.keys(payload).length === 0) {
+      console.error("No data received from API");
+      return;
+    }
+
+    document.getElementById("rowCount").textContent = (payload.row_count || 0).toLocaleString();
+
+    renderTimeseries(payload.timeseries_month?.x || [], payload.timeseries_month?.y || [], "chart_timeseries");
+    renderBar(payload.revenue_by_category?.labels || [], payload.revenue_by_category?.values || [], "chart_cat");
+    renderBar(payload.revenue_by_region?.labels || [], payload.revenue_by_region?.values || [], "chart_reg");
+    renderPie(payload.channel_pie?.labels || [], payload.channel_pie?.values || [], "chart_channel");
+    renderBar(payload.top_products?.products || [], payload.top_products?.revenue || [], "chart_topprod");
+    renderHist(payload.revenue_histogram?.bins || [], payload.revenue_histogram?.counts || [], "chart_hist");
+    renderScatter(payload.rev_units_scatter?.revenue || [], payload.rev_units_scatter?.units || [], payload.rev_units_scatter?.products || [], "chart_scatter");
+    renderBar(payload.units_over_time?.x || [], payload.units_over_time?.y || [], "chart_units");
+    renderBar(payload.aov_over_time?.x || [], payload.aov_over_time?.y || [], "chart_aov");
+    renderHeatmap(payload.seasonal_heatmap?.months || [], payload.seasonal_heatmap?.years || [], payload.seasonal_heatmap?.values || [], "chart_heatmap");
+  }
+
+  async function init(){
+    const meta = await fetchMeta();
+    if(!meta.years) {
+      console.error("Failed to load metadata");
+      return;
+    }
+
+    const ysel = document.getElementById("selYear");
+    ysel.innerHTML = "";
+    meta.years.forEach(y=>{
+      const o = document.createElement("option");
+      o.value = o.textContent = y;
+      ysel.appendChild(o);
+    });
+
+    populateSelect(document.getElementById("selRegion"), meta.regions || []);
+    populateSelect(document.getElementById("selCategory"), meta.categories || []);
+    populateSelect(document.getElementById("selChannel"), meta.channels || []);
+
+    document.getElementById("btnApply").onclick = refreshDashboard;
+    document.getElementById("btnReset").onclick = async ()=>{
+      document.getElementById("selYear").selectedIndex = -1;
+      document.getElementById("selRegion").value = "";
+      document.getElementById("selCategory").value = "";
+      document.getElementById("selChannel").value = "";
+      document.getElementById("selMonth").value = "";
+      await refreshDashboard();
+    };
+    document.getElementById("btnToggleCum").onclick = ()=>{
+      isCumulative = !isCumulative;
+      refreshDashboard();
+    };
+    document.getElementById("btnExportPdf").onclick = async ()=>{
+      try {
+        const dashboard = document.getElementById("charts");
+        const canvas = await html2canvas(dashboard, {scale:1.5, backgroundColor: '#ffffff'});
+        const imgData = canvas.toDataURL("image/png");
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({ orientation: "landscape", unit: "px", format: [canvas.width, canvas.height] });
+        pdf.addImage(imgData, "PNG", 0, 0, canvas.width, canvas.height);
+        pdf.save("sales_dashboard_snapshot.pdf");
+      } catch(e) {
+        alert("Error exporting PDF: " + e.message);
+      }
+    };
+
+    await refreshDashboard();
+  }
+
+  // Track theme changes
+  setInterval(() => {
+    const newTheme = document.documentElement.getAttribute('data-theme') || 'light';
+    if(newTheme !== currentTheme) {
+      currentTheme = newTheme;
+    }
+  }, 500);
+
+  init();
+</script>
+</body>
+</html>
